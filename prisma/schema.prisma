@@ -1,0 +1,61 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model Vocabulary {
+  id        String   @id @default(cuid())
+  hskLevel  Int
+  character String
+  pinyin    String
+  meaning   String
+  isLearned Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model GrammarRule {
+  id          String   @id @default(cuid())
+  hskLevel    Int
+  title       String
+  explanation String
+  example     String   // Format: "Character|Pinyin|Meaning"
+  isLearned   Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model DailySentence {
+  id        String   @id @default(cuid())
+  character String
+  pinyin    String
+  meaning   String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model CultureTip {
+  id        String   @id @default(cuid())
+  title     String
+  content   String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model UserStats {
+  id             String   @id @default(cuid())
+  vocabLearned   Int      @default(0)
+  grammarLearned Int      @default(0)
+  currentStreak  Int      @default(0)
+  lastStudyDate  DateTime?
+}
+
+model DailyHabit {
+  id        String   @id @default(cuid())
+  date      DateTime @unique
+  completed Boolean  @default(false)
+}
