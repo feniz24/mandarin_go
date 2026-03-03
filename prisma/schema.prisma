@@ -7,15 +7,85 @@ datasource db {
   url      = "file:./dev.db"
 }
 
+// ==========================================
+// User Authentication (NextAuth / Auth.js)
+// ==========================================
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model User {
+  id            String    @id @default(cuid())
+  name          String?
+  email         String?   @unique
+  emailVerified DateTime?
+  image         String?
+  accounts      Account[]
+  sessions      Session[]
+
+  // Application Data Links
+  stats         UserStats?
+  vocab         Vocabulary[]
+  grammar       GrammarRule[]
+  habits        DailyHabit[]
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+// ==========================================
+// Application Core Models
+// ==========================================
+
 model Vocabulary {
-  id        String   @id @default(cuid())
-  hskLevel  Int
-  character String
-  pinyin    String
-  meaning   String
-  isLearned Boolean  @default(false)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id          String   @id @default(cuid())
+  hskLevel    Int
+  character   String
+  pinyin      String
+  meaning     String
+  isLearned   Boolean  @default(false)
+  
+  // Spaced Repetition System (SRS SM-2)
+  nextReviewDate DateTime?
+  interval       Int       @default(0) // Days
+  easeFactor     Float     @default(2.5) // Multiplier for SM-2
+  repetitions    Int       @default(0) // Consecutive correct answers
+
+  // Authentication Context (Optional for Local/Guest support)
+  userId      String?
+  user        User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
 }
 
 model GrammarRule {
@@ -25,8 +95,63 @@ model GrammarRule {
   explanation String
   example     String   // Format: "Character|Pinyin|Meaning"
   isLearned   Boolean  @default(false)
+
+  // Spaced Repetition System (SRS SM-2)
+  nextReviewDate DateTime?
+  interval       Int       @default(0) // Days
+  easeFactor     Float     @default(2.5)
+  repetitions    Int       @default(0)
+
+  // Authentication Context (Optional for Local/Guest support)
+  userId      String?
+  user        User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
+}
+
+// Feature 3: Reading Comprehension
+model Story {
+  id             String   @id @default(cuid())
+  hskLevel       Int
+  title          String
+  contentHanzi   String   // Full text in characters
+  contentPinyin  String   // Full text in pinyin
+  translation    String   // Full text English translation
+  
+  createdAt      DateTime @default(now())
+}
+
+// Feature 2: Gamification & Achievements
+model UserStats {
+  id             String   @id @default(cuid())
+  vocabLearned   Int      @default(0)
+  grammarLearned Int      @default(0)
+  currentStreak  Int      @default(0)
+  lastStudyDate  DateTime?
+  
+  // Gamification properties
+  xp             Int      @default(0)
+  level          Int      @default(1)
+  
+  // Badges JSON (Simple array string serialization for SQLite: "['First Login', 'HSK 1 Complete']")
+  achievements   String   @default("[]")
+
+  // Authentication Context (Optional for Local/Guest support)
+  userId         String?  @unique
+  user           User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model DailyHabit {
+  id        String   @id @default(cuid())
+  date      DateTime
+  completed Boolean  @default(false)
+
+  // Authentication Context (Optional for Local/Guest support)
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([date, userId]) // Compound unique to allow multiple users to track habits per day
 }
 
 model DailySentence {
@@ -44,18 +169,4 @@ model CultureTip {
   content   String
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
-}
-
-model UserStats {
-  id             String   @id @default(cuid())
-  vocabLearned   Int      @default(0)
-  grammarLearned Int      @default(0)
-  currentStreak  Int      @default(0)
-  lastStudyDate  DateTime?
-}
-
-model DailyHabit {
-  id        String   @id @default(cuid())
-  date      DateTime @unique
-  completed Boolean  @default(false)
 }

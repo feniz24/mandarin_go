@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { BookOpen, CheckSquare, GraduationCap, Home, MoreHorizontal } from 'lucide-react'
+import { BookOpen, CheckSquare, GraduationCap, Home, MoreHorizontal, Book, Puzzle } from 'lucide-react'
 import { useState } from 'react'
 import SettingsModal from './SettingsModal'
 
@@ -10,6 +10,8 @@ const navItems = [
     { name: 'Dashboard', href: '/', icon: Home },
     { name: 'Vocab', href: '/vocab', icon: BookOpen },
     { name: 'Grammar', href: '/grammar', icon: GraduationCap },
+    { name: 'Reading', href: '/reading', icon: Book },
+    { name: 'Quizzes', href: '/test', icon: Puzzle },
     { name: 'Review', href: '/review', icon: CheckSquare },
     { name: 'Practice', href: '/calligraphy', icon: MoreHorizontal },
 ]

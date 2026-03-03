@@ -1,8 +1,9 @@
 'use client'
 
 import { useState } from 'react'
-import { Volume2, ChevronRight, CheckCircle2, RotateCcw } from 'lucide-react'
+import { ChevronRight, CheckCircle2, RotateCcw, ThumbsUp, ThumbsDown } from 'lucide-react'
 import { updateVocabProgress } from '@/app/actions/progress'
+import { useRouter } from 'next/navigation'
 
 type Vocab = {
     id: string
@@ -15,34 +16,36 @@ export default function Flashcards({ vocabList }: { vocabList: Vocab[] }) {
     const [currentIndex, setCurrentIndex] = useState(0)
     const [isFlipped, setIsFlipped] = useState(false)
     const [completed, setCompleted] = useState(false)
+    const [results, setResults] = useState<{ id: string, correct: boolean }[]>([])
+    const router = useRouter()
 
     const currentCard = vocabList[currentIndex]
 
-    const handleNext = async () => {
+    const handleAnswer = async (correct: boolean) => {
         setIsFlipped(false)
+        const newResults = [...results, { id: currentCard.id, correct }]
+        setResults(newResults)
+
         if (currentIndex < vocabList.length - 1) {
             setTimeout(() => setCurrentIndex(prev => prev + 1), 150) // wait for flip animation
         } else {
             setCompleted(true)
-            await updateVocabProgress(vocabList.map(v => v.id))
+            await updateVocabProgress(newResults)
         }
     }
 
-    const playAudio = (e: React.MouseEvent) => {
-        e.stopPropagation() // Prevent card flip
-        if ('speechSynthesis' in window) {
-            const utterance = new SpeechSynthesisUtterance(currentCard.character)
-            utterance.lang = 'zh-CN' // Set language to Mandarin Chinese
-            window.speechSynthesis.speak(utterance)
-        } else {
-            alert("Text-to-speech is not supported in your browser.")
-        }
-    }
 
     const reset = () => {
         setCurrentIndex(0)
         setIsFlipped(false)
         setCompleted(false)
+        setResults([])
+    }
+
+    const handleNextLesson = () => {
+        // Refresh the page to fetch the next batch of unlearned vocabulary
+        router.refresh()
+        reset()
     }
 
     if (vocabList.length === 0) {
@@ -64,12 +67,20 @@ export default function Flashcards({ vocabList }: { vocabList: Vocab[] }) {
                 <p className="text-[var(--text-secondary)] mb-8">
                     You just reviewed {vocabList.length} words. Keep up the great work!
                 </p>
-                <button
-                    onClick={reset}
-                    className="flex items-center gap-2 mx-auto px-6 py-3 bg-[var(--bg-secondary)] border border-[var(--border)] rounded-full hover:bg-[var(--border-light)] transition-colors font-medium"
-                >
-                    <RotateCcw size={18} /> Review Again
-                </button>
+                <div className="flex gap-4 mx-auto justify-center mt-4">
+                    <button
+                        onClick={reset}
+                        className="flex items-center gap-2 px-6 py-3 bg-[var(--bg-secondary)] border border-[var(--border)] rounded-full hover:bg-[var(--border-light)] transition-colors font-medium"
+                    >
+                        <RotateCcw size={18} /> Review Again
+                    </button>
+                    <button
+                        onClick={handleNextLesson}
+                        className="flex items-center gap-2 px-6 py-3 bg-[var(--primary)] text-white rounded-full hover:bg-[var(--primary-hover)] transition-colors font-medium"
+                    >
+                        Next Lesson <ChevronRight size={18} />
+                    </button>
+                </div>
             </div>
         )
     }
@@ -99,15 +110,7 @@ export default function Flashcards({ vocabList }: { vocabList: Vocab[] }) {
                     className={`w-full h-full transition-transform duration-500 preserve-3d relative shadow-lg rounded-2xl ${isFlipped ? 'rotate-y-180' : ''
                         }`}
                 >
-                    {/* Front */}
                     <div className="absolute inset-0 backface-hidden bg-white dark:bg-[var(--bg-secondary)] rounded-2xl border border-[var(--border)] flex flex-col items-center justify-center p-8">
-                        <button
-                            onClick={playAudio}
-                            className="absolute top-6 right-6 p-3 rounded-full hover:bg-[var(--border-light)] text-[var(--text-secondary)] hover:text-[var(--primary)] transition-colors z-10"
-                            aria-label="Play pronunciation"
-                        >
-                            <Volume2 size={24} />
-                        </button>
                         <h2 className="text-8xl font-bold text-[var(--primary)] mb-6">
                             {currentCard.character}
                         </h2>
@@ -129,14 +132,31 @@ export default function Flashcards({ vocabList }: { vocabList: Vocab[] }) {
             </div>
 
             {/* Controls */}
-            <div className="w-full flex gap-4">
-                <button
-                    onClick={handleNext}
-                    className="flex-1 flex items-center justify-center gap-2 h-14 bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white font-bold rounded-xl transition-all hover:scale-[1.02] active:scale-[0.98] shadow-md"
-                >
-                    Next Card <ChevronRight size={20} />
-                </button>
-            </div>
+            {isFlipped ? (
+                <div className="w-full flex gap-4 mt-2">
+                    <button
+                        onClick={() => handleAnswer(false)}
+                        className="flex-1 flex items-center justify-center gap-2 h-14 bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 font-bold rounded-xl transition-all hover:scale-[1.02] active:scale-[0.98] shadow-sm"
+                    >
+                        <ThumbsDown size={20} /> Forgot
+                    </button>
+                    <button
+                        onClick={() => handleAnswer(true)}
+                        className="flex-1 flex items-center justify-center gap-2 h-14 bg-emerald-500 hover:bg-emerald-600 text-white font-bold rounded-xl transition-all hover:scale-[1.02] active:scale-[0.98] shadow-md shadow-emerald-500/20"
+                    >
+                        <ThumbsUp size={20} /> Remembered
+                    </button>
+                </div>
+            ) : (
+                <div className="w-full flex mt-2">
+                    <button
+                        onClick={() => setIsFlipped(true)}
+                        className="w-full flex items-center justify-center gap-2 h-14 bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white font-bold rounded-xl transition-all hover:scale-[1.02] active:scale-[0.98] shadow-md shadow-primary/20"
+                    >
+                        Reveal Answer
+                    </button>
+                </div>
+            )}
         </div>
     )
 }

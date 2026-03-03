@@ -2,15 +2,21 @@ import { prisma } from '@/lib/db'
 import { Flame, Star, Quote, ArrowRight, Book } from 'lucide-react'
 import Link from 'next/link'
 
+import { auth } from "@/auth"
+
 export const dynamic = 'force-dynamic'
 
-async function getDashboardData() {
+async function getDashboardData(userId?: string) {
   // Fetch a random culture tip and daily sentence
   // In a real app we might base this on the actual date
+  const statsQuery = userId ? { userId } : { userId: null }
   const [tips, sentences, statsRows] = await Promise.all([
     prisma.cultureTip.findMany(),
     prisma.dailySentence.findMany(),
-    prisma.userStats.findMany({ take: 1 })
+    prisma.userStats.findMany({
+      where: statsQuery as any,
+      take: 1
+    })
   ])
 
   const tip = tips[Math.floor(Math.random() * tips.length)]
@@ -20,7 +26,7 @@ async function getDashboardData() {
   let stats = statsRows[0]
   if (!stats) {
     stats = await prisma.userStats.create({
-      data: { vocabLearned: 0, grammarLearned: 0, currentStreak: 0 }
+      data: { vocabLearned: 0, grammarLearned: 0, currentStreak: 0, userId, xp: 0, level: 1 } as any
     })
   }
 
@@ -28,17 +34,33 @@ async function getDashboardData() {
 }
 
 export default async function Dashboard() {
-  const { tip, sentence, stats } = await getDashboardData()
+  const session = await auth()
+  const { tip, sentence, stats } = await getDashboardData(session?.user?.id)
 
   return (
     <div className="flex flex-col gap-8">
       <header>
-        <h1 className="page-title">Welcome back!</h1>
+        <h1 className="page-title">Welcome back, {session?.user?.name || 'Guest'}!</h1>
         <p className="page-subtitle">Here's your learning progress for today.</p>
       </header>
 
       {/* Stats Top Row */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+        <div className="card flex items-center justify-between gap-4 bg-gradient-to-br from-[var(--secondary)] to-purple-600 text-white border-none shadow-lg shadow-purple-500/20">
+          <div>
+            <p className="text-sm text-white/80 font-medium">Scholar Level</p>
+            <p className="text-3xl font-bold font-outfit">Lv. {stats.level}</p>
+          </div>
+          <div className="text-right">
+            <p className="text-xs text-white/80 font-medium mb-1">{stats.xp} / {(stats.level) * 100} XP</p>
+            <div className="h-1.5 w-16 bg-white/20 rounded-full overflow-hidden">
+              <div
+                className="h-full bg-white transition-all duration-500"
+                style={{ width: `${(stats.xp % 100) / 100 * 100}%` }}
+              />
+            </div>
+          </div>
+        </div>
         <div className="card flex items-center gap-4">
           <div className="p-3 bg-orange-100 dark:bg-orange-900/30 text-orange-600 rounded-full">
             <Flame size={28} />

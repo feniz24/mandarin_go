@@ -1,9 +1,10 @@
 'use client'
 
 import { useState } from 'react'
-import { AlertTriangle, BookOpen, X } from 'lucide-react'
+import { AlertTriangle, BookOpen, X, LogOut } from 'lucide-react'
 import { resetAllProgress, advanceToHSK3 } from '@/app/actions/progress'
 import { useRouter } from 'next/navigation'
+import { signOut } from 'next-auth/react'
 
 export default function SettingsModal({ isOpen, onClose }: { isOpen: boolean, onClose: () => void }) {
     const [isResetting, setIsResetting] = useState(false)
@@ -77,6 +78,19 @@ export default function SettingsModal({ isOpen, onClose }: { isOpen: boolean, on
                                 className="w-full py-2 bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white font-medium rounded-lg transition-colors disabled:opacity-50"
                             >
                                 {isAdvancing ? "Processing..." : "Proceed to HSK 3"}
+                            </button>
+                        </div>
+
+                        {/* Account Management */}
+                        <div className="border border-[var(--border)] rounded-xl p-4">
+                            <h3 className="font-bold flex items-center gap-2 mb-2 text-slate-700 dark:text-slate-300">
+                                <LogOut size={18} /> Account
+                            </h3>
+                            <button
+                                onClick={() => signOut({ callbackUrl: '/login' })}
+                                className="w-full py-2 bg-[var(--bg-secondary)] hover:bg-[var(--border)] text-[var(--text-secondary)] hover:text-rose-500 font-medium rounded-lg transition-colors border border-transparent hover:border-rose-200"
+                            >
+                                Sign Out
                             </button>
                         </div>
 

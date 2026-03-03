@@ -1,8 +1,9 @@
 'use client'
 
 import { useState } from 'react'
-import { Info, CheckCircle2, Circle } from 'lucide-react'
+import { Info, CheckCircle2, Circle, ChevronRight } from 'lucide-react'
 import { updateGrammarProgress } from '@/app/actions/progress'
+import { useRouter } from 'next/navigation'
 
 type GrammarRule = {
     id: string
@@ -15,6 +16,7 @@ type GrammarRule = {
 
 export default function GrammarClient({ initialRules }: { initialRules: GrammarRule[] }) {
     const [rules, setRules] = useState(initialRules)
+    const router = useRouter()
 
     const learnedCount = rules.filter(r => r.isLearned).length
     const totalCount = rules.length
@@ -116,6 +118,18 @@ export default function GrammarClient({ initialRules }: { initialRules: GrammarR
                     </div>
                 )
             })}
+
+            {/* Next Lesson Button */}
+            {learnedCount === totalCount && totalCount > 0 && (
+                <div className="flex justify-center mt-4 mb-8">
+                    <button
+                        onClick={() => window.location.reload()}
+                        className="flex items-center gap-2 px-8 py-3 bg-[var(--primary)] text-white rounded-full shadow-lg hover:bg-[var(--primary-hover)] hover:scale-105 transition-all font-bold"
+                    >
+                        Next Lesson <ChevronRight size={20} />
+                    </button>
+                </div>
+            )}
         </div>
     )
 }

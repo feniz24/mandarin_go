@@ -5,7 +5,8 @@ export const dynamic = 'force-dynamic'
 
 export default async function VocabPage() {
     const vocabList = await prisma.vocabulary.findMany({
-        where: { hskLevel: 1, isLearned: false },
+        where: { isLearned: false },
+        orderBy: { hskLevel: 'asc' },
         take: 30, // Learn 30 words per session
     })
 

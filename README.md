@@ -5,6 +5,11 @@ A modern, comprehensive web application designed to help users master Chinese (M
 ## ✨ Features
 
 - **Vocabulary Learning**: Interactive flashcards with Pinyin, Chinese characters, and English definitions. Track what you've learned.
+- **Spaced Repetition System (SRS)**: Built-in SuperMemo-2 algorithm that prioritizes decaying knowledge and optimally schedules your vocabulary reviews.
+- **Gamification**: Earn XP for correctly answering flashcards and completing grammar rules. Level up your Scholar rank on the dynamic dashboard.
+- **Reading Comprehension**: A library of 75 interactive short stories categorized by HSK 1-3. Includes interactive TTS audio and Pinyin/Translation toggles.
+- **Speech Recognition Practice**: Use your microphone to practice native pronunciation. The app uses the native browser Web Speech API to grade your tone accuracy in real-time.
+- **Multiple Choice Quizzes**: Dynamic 4-choice tests generated from your mastered vocabulary dictionary to reward bonus XP.
 - **Grammar Lessons**: Structured grammar rules and sentence patterns mapping directly to HSK levels.
 - **Stroke Order Calligraphy**: Interactive drawing canvas powered by `hanzi-writer`. Watch characters draw themselves sequentially, or practice writing them stroke-by-stroke with built-in mistake detection.
 - **Comprehensive Review Mode**: Unified interface to re-test known vocabulary and brush up on mastered grammar rules. 
@@ -14,10 +19,12 @@ A modern, comprehensive web application designed to help users master Chinese (M
 ## 🚀 Tech Stack
 
 - **Framework**: Next.js (App Router)
+- **Authentication**: NextAuth.js (Credentials Provider)
 - **Styling**: Tailwind CSS & custom Vanilla CSS for glassmorphism aesthetics.
 - **Icons**: Lucide React
 - **Database**: SQLite (via Prisma ORM)
 - **Calligraphy**: Hanzi Writer (`hanzi-writer`)
+- **Web APIs**: Native Web Speech API for TTS and Speech Recognition
 
 ## 📦 Installation
 
@@ -51,10 +58,13 @@ A modern, comprehensive web application designed to help users master Chinese (M
 ## 🗄️ Database Structure
 
 The local SQLite database tracks:
-- `Vocabulary` (Character, Pinyin, Meaning, HSK Level, Learned status)
-- `GrammarRule` (Title, Explanation, Example sentence, HSK Level, Learned status)
-- `DailySentence` & `CultureTip`
-- `UserStats` (Vocab learned, grammar learned, current streak date calculations)
+- **Auth**: `User`, `Account`, `Session`, `VerificationToken` (NextAuth schema)
+- **Content**: 
+  - `Vocabulary` (Character, Pinyin, Meaning, HSK Level, SRS intervals, learned status)
+  - `GrammarRule` (Title, Explanation, Example sentence, HSK Level, learned status)
+  - `Story` (Interactive reading texts by HSK level)
+  - `DailySentence` & `CultureTip`
+- **User Progress**: `UserStats` (Vocab learned, grammar learned, XP, level, current streak dates) linked to `User` accounts.
 
 ## 🎨 UI/UX Highlights
 
